@@ -1,0 +1,9 @@
+desc=writers on primary (reads on primary)
+port=5432
+db=lb
+schema=after
+clients=8
+duration=60
+pgoptions=-c max_parallel_workers_per_gather=0
+extra=
+scripts=w_match

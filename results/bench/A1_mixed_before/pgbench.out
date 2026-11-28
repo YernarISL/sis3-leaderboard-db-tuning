@@ -1,0 +1,49 @@
+pgbench (16.15 (Ubuntu 16.15-0ubuntu0.24.04.1))
+transaction type: multiple scripts
+scaling factor: 1
+query mode: prepared
+number of clients: 8
+number of threads: 2
+maximum number of tries: 1
+duration: 90 s
+number of transactions actually processed: 242
+number of failed transactions: 0 (0.000%)
+latency average = 3126.635 ms
+initial connection time = 13.140 ms
+tps = 2.558661 (without initial connection time)
+SQL script 1: ../results/bench/A1_mixed_before/sql/r_top100.sql
+ - weight: 15 (targets 15.0% of total)
+ - 37 transactions (15.3% of total, tps = 0.391200)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 5398.182 ms
+ - latency stddev = 2524.541 ms
+SQL script 2: ../results/bench/A1_mixed_before/sql/r_player.sql
+ - weight: 35 (targets 35.0% of total)
+ - 86 transactions (35.5% of total, tps = 0.909276)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 16.331 ms
+ - latency stddev = 11.513 ms
+SQL script 3: ../results/bench/A1_mixed_before/sql/r_rank.sql
+ - weight: 10 (targets 10.0% of total)
+ - 20 transactions (8.3% of total, tps = 0.211460)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 2721.663 ms
+ - latency stddev = 2232.669 ms
+SQL script 4: ../results/bench/A1_mixed_before/sql/r_neighbors.sql
+ - weight: 10 (targets 10.0% of total)
+ - 22 transactions (9.1% of total, tps = 0.232606)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 4713.837 ms
+ - latency stddev = 499.455 ms
+SQL script 5: ../results/bench/A1_mixed_before/sql/r_history.sql
+ - weight: 20 (targets 20.0% of total)
+ - 52 transactions (21.5% of total, tps = 0.549795)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 7352.593 ms
+ - latency stddev = 3594.105 ms
+SQL script 6: ../results/bench/A1_mixed_before/sql/w_match.sql
+ - weight: 10 (targets 10.0% of total)
+ - 25 transactions (10.3% of total, tps = 0.264325)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 44.707 ms
+ - latency stddev = 17.783 ms

@@ -1,0 +1,49 @@
+pgbench (16.15 (Ubuntu 16.15-0ubuntu0.24.04.1))
+transaction type: multiple scripts
+scaling factor: 1
+query mode: prepared
+number of clients: 8
+number of threads: 2
+maximum number of tries: 1
+duration: 60 s
+number of transactions actually processed: 11117
+number of failed transactions: 0 (0.000%)
+latency average = 43.376 ms
+initial connection time = 14.562 ms
+tps = 184.434523 (without initial connection time)
+SQL script 1: ../results/bench/A2_mixed_after/sql/r_top100.sql
+ - weight: 15 (targets 15.0% of total)
+ - 1587 transactions (14.3% of total, tps = 26.328829)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 2.305 ms
+ - latency stddev = 4.809 ms
+SQL script 2: ../results/bench/A2_mixed_after/sql/r_player.sql
+ - weight: 35 (targets 35.0% of total)
+ - 3949 transactions (35.5% of total, tps = 65.515151)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 3.055 ms
+ - latency stddev = 5.743 ms
+SQL script 3: ../results/bench/A2_mixed_after/sql/r_rank.sql
+ - weight: 10 (targets 10.0% of total)
+ - 1159 transactions (10.4% of total, tps = 19.228174)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 340.192 ms
+ - latency stddev = 235.086 ms
+SQL script 4: ../results/bench/A2_mixed_after/sql/r_neighbors.sql
+ - weight: 10 (targets 10.0% of total)
+ - 1155 transactions (10.4% of total, tps = 19.161813)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 3.226 ms
+ - latency stddev = 5.741 ms
+SQL script 5: ../results/bench/A2_mixed_after/sql/r_history.sql
+ - weight: 20 (targets 20.0% of total)
+ - 2181 transactions (19.6% of total, tps = 36.183475)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 22.351 ms
+ - latency stddev = 20.956 ms
+SQL script 6: ../results/bench/A2_mixed_after/sql/w_match.sql
+ - weight: 10 (targets 10.0% of total)
+ - 1086 transactions (9.8% of total, tps = 18.017081)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 16.959 ms
+ - latency stddev = 15.255 ms

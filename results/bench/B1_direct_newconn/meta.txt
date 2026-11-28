@@ -1,0 +1,9 @@
+desc=direct, NEW connection per request (-C)
+port=5432
+db=lb
+schema=after
+clients=32
+duration=30
+pgoptions=-c max_parallel_workers_per_gather=0
+extra=-C
+scripts=r_player

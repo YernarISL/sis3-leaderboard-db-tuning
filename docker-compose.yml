@@ -1,0 +1,67 @@
+# primary -> streaming replica, PgBouncer in front of both. Steps: README.md
+services:
+  primary:
+    image: postgres:16
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust   # local test setup only
+      PGDATA: /var/lib/postgresql/data/pgdata
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf",
+              "-c", "hba_file=/var/lib/postgresql/data/pgdata/pg_hba.conf"]
+    volumes:
+      - ./docker/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./docker/primary-init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+      - primary_data:/var/lib/postgresql/data
+    shm_size: 1g
+    cpus: 2
+    mem_limit: 3g
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD", "psql", "-U", "postgres", "-d", "lb", "-c", "select 1"]
+      interval: 2s
+      retries: 60
+
+  replica:
+    image: postgres:16
+    user: postgres
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+    entrypoint: ["/replica-entrypoint.sh"]
+    volumes:
+      - ./docker/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./docker/replica-entrypoint.sh:/replica-entrypoint.sh:ro
+      - replica_data:/var/lib/postgresql/data
+    shm_size: 1g
+    cpus: 2
+    mem_limit: 3g
+    ports: ["5433:5432"]
+    depends_on:
+      primary: {condition: service_healthy}
+
+  pgbouncer:
+    build: {context: ./docker, dockerfile: tools.Dockerfile}
+    user: postgres
+    command: ["pgbouncer", "/etc/pgbouncer/pgbouncer.ini"]
+    volumes:
+      - ./docker/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./docker/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    ports: ["6432:6432"]
+    depends_on: [primary, replica]
+
+  bench:
+    build: {context: ./docker, dockerfile: tools.Dockerfile}
+    working_dir: /work
+    volumes: [".:/work"]
+    environment:
+      PGUSER: postgres
+      PRIMARY_HOST: primary
+      REPLICA_HOST: replica
+      BOUNCER_HOST: pgbouncer
+      PRIMARY_PORT: 5432
+      REPLICA_PORT: 5432
+      BOUNCER_PORT: 6432
+    depends_on: [pgbouncer]
+    profiles: ["tools"]
+
+volumes:
+  primary_data:
+  replica_data:

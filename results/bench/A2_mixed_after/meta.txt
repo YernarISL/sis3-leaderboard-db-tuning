@@ -1,0 +1,9 @@
+desc=AFTER: indexes, keyset, partitions, no parallel for OLTP
+port=5432
+db=lb
+schema=after
+clients=8
+duration=60
+pgoptions=-c max_parallel_workers_per_gather=0
+extra=
+scripts=r_top100,r_player,r_rank,r_neighbors,r_history,w_match

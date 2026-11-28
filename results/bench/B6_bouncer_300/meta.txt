@@ -1,0 +1,9 @@
+desc=PgBouncer, 300 clients -> 8 server conns
+port=6432
+db=lb
+schema=after
+clients=300
+duration=20
+pgoptions=
+extra=
+scripts=r_player

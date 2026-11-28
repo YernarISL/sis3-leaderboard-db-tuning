@@ -1,0 +1,9 @@
+desc=write path, AFTER schema, run 1
+port=5432
+db=lb
+schema=after
+clients=8
+duration=30
+pgoptions=
+extra=
+scripts=w_match

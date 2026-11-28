@@ -1,0 +1,9 @@
+desc=write path, AFTER schema (first single run, discarded: see report)
+port=5432
+db=lb
+schema=after
+clients=8
+duration=30
+pgoptions=-c max_parallel_workers_per_gather=0
+extra=
+scripts=w_match

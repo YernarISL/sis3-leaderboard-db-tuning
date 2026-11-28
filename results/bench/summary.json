@@ -1,0 +1,687 @@
+[
+ {
+  "case": "A1_mixed_before",
+  "meta": {
+   "desc": "BEFORE: only PKs, 1 big table",
+   "port": "5432",
+   "db": "lb",
+   "schema": "before",
+   "clients": "8",
+   "duration": "90",
+   "pgoptions": "",
+   "extra": "",
+   "scripts": "r_top100,r_player,r_rank,r_neighbors,r_history,w_match"
+  },
+  "failed": 0,
+  "per_script": {
+   "r_top100": {
+    "n": 37,
+    "tps": 0.4,
+    "p50": 4064.627,
+    "p95": 8292.62,
+    "p99": 12363.916,
+    "max": 12363.916
+   },
+   "r_player": {
+    "n": 86,
+    "tps": 1.0,
+    "p50": 11.963,
+    "p95": 41.22,
+    "p99": 56.165,
+    "max": 56.165
+   },
+   "r_rank": {
+    "n": 20,
+    "tps": 0.2,
+    "p50": 1872.072,
+    "p95": 6740.254,
+    "p99": 11105.325,
+    "max": 11105.325
+   },
+   "r_neighbors": {
+    "n": 22,
+    "tps": 0.2,
+    "p50": 4681.577,
+    "p95": 5449.635,
+    "p99": 5739.779,
+    "max": 5739.779
+   },
+   "r_history": {
+    "n": 52,
+    "tps": 0.6,
+    "p50": 5551.221,
+    "p95": 15406.945,
+    "p99": 15724.332,
+    "max": 15724.332
+   },
+   "w_match": {
+    "n": 25,
+    "tps": 0.3,
+    "p50": 39.994,
+    "p95": 72.536,
+    "p99": 97.189,
+    "max": 97.189
+   }
+  }
+ },
+ {
+  "case": "A2_mixed_after",
+  "meta": {
+   "desc": "AFTER: indexes, keyset, partitions, no parallel for OLTP",
+   "port": "5432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "8",
+   "duration": "60",
+   "pgoptions": "-c max_parallel_workers_per_gather=0",
+   "extra": "",
+   "scripts": "r_top100,r_player,r_rank,r_neighbors,r_history,w_match"
+  },
+  "failed": 0,
+  "per_script": {
+   "r_top100": {
+    "n": 1587,
+    "tps": 26.4,
+    "p50": 0.346,
+    "p95": 12.709,
+    "p99": 25.141,
+    "max": 36.444
+   },
+   "r_player": {
+    "n": 3949,
+    "tps": 65.8,
+    "p50": 0.31,
+    "p95": 16.283,
+    "p99": 25.953,
+    "max": 59.997
+   },
+   "r_rank": {
+    "n": 1159,
+    "tps": 19.3,
+    "p50": 324.849,
+    "p95": 726.049,
+    "p99": 817.341,
+    "max": 856.309
+   },
+   "r_neighbors": {
+    "n": 1155,
+    "tps": 19.2,
+    "p50": 0.334,
+    "p95": 15.965,
+    "p99": 28.15,
+    "max": 48.198
+   },
+   "r_history": {
+    "n": 2181,
+    "tps": 36.4,
+    "p50": 17.456,
+    "p95": 63.823,
+    "p99": 93.248,
+    "max": 149.613
+   },
+   "w_match": {
+    "n": 1086,
+    "tps": 18.1,
+    "p50": 12.431,
+    "p95": 45.218,
+    "p99": 61.963,
+    "max": 91.853
+   }
+  }
+ },
+ {
+  "case": "A3_mixed_after_no_rank",
+  "meta": {
+   "desc": "AFTER, rank served by Redis (no COUNT rank query in Postgres)",
+   "port": "5432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "8",
+   "duration": "60",
+   "pgoptions": "-c max_parallel_workers_per_gather=0",
+   "extra": "",
+   "scripts": "r_top100,r_player,r_neighbors,r_history,w_match"
+  },
+  "failed": 0,
+  "per_script": {
+   "r_top100": {
+    "n": 44571,
+    "tps": 742.9,
+    "p50": 0.675,
+    "p95": 1.791,
+    "p99": 2.521,
+    "max": 26.034
+   },
+   "r_player": {
+    "n": 103852,
+    "tps": 1730.9,
+    "p50": 0.528,
+    "p95": 1.65,
+    "p99": 2.304,
+    "max": 28.465
+   },
+   "r_neighbors": {
+    "n": 29736,
+    "tps": 495.6,
+    "p50": 0.852,
+    "p95": 2.37,
+    "p99": 3.311,
+    "max": 132.238
+   },
+   "r_history": {
+    "n": 59420,
+    "tps": 990.3,
+    "p50": 2.705,
+    "p95": 7.623,
+    "p99": 10.763,
+    "max": 134.3
+   },
+   "w_match": {
+    "n": 29853,
+    "tps": 497.6,
+    "p50": 4.754,
+    "p95": 7.599,
+    "p99": 10.77,
+    "max": 140.183
+   }
+  }
+ },
+ {
+  "case": "B1_direct_newconn",
+  "meta": {
+   "desc": "direct, NEW connection per request (-C)",
+   "port": "5432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "32",
+   "duration": "30",
+   "pgoptions": "-c max_parallel_workers_per_gather=0",
+   "extra": "-C",
+   "scripts": "r_player"
+  },
+  "failed": 0,
+  "per_script": {
+   "r_player": {
+    "n": 7231,
+    "tps": 241.0,
+    "p50": 54.934,
+    "p95": 122.65,
+    "p99": 136.469,
+    "max": 310.43
+   }
+  }
+ },
+ {
+  "case": "B2_direct_persistent",
+  "meta": {
+   "desc": "direct, persistent connections",
+   "port": "5432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "32",
+   "duration": "30",
+   "pgoptions": "-c max_parallel_workers_per_gather=0",
+   "extra": "",
+   "scripts": "r_player"
+  },
+  "failed": 0,
+  "per_script": {
+   "r_player": {
+    "n": 516992,
+    "tps": 17233.1,
+    "p50": 1.739,
+    "p95": 3.067,
+    "p99": 4.686,
+    "max": 81.335
+   }
+  }
+ },
+ {
+  "case": "B3_bouncer_newconn",
+  "meta": {
+   "desc": "PgBouncer, new client conn per request",
+   "port": "6432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "32",
+   "duration": "30",
+   "pgoptions": "",
+   "extra": "-C",
+   "scripts": "r_player"
+  },
+  "failed": 0,
+  "per_script": {
+   "r_player": {
+    "n": 186146,
+    "tps": 6204.9,
+    "p50": 2.59,
+    "p95": 5.083,
+    "p99": 6.823,
+    "max": 20.73
+   }
+  }
+ },
+ {
+  "case": "B4_bouncer_persistent",
+  "meta": {
+   "desc": "PgBouncer, persistent client conns",
+   "port": "6432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "32",
+   "duration": "30",
+   "pgoptions": "",
+   "extra": "",
+   "scripts": "r_player"
+  },
+  "failed": 0,
+  "per_script": {
+   "r_player": {
+    "n": 706219,
+    "tps": 23540.6,
+    "p50": 1.34,
+    "p95": 1.791,
+    "p99": 2.471,
+    "max": 13.001
+   }
+  }
+ },
+ {
+  "case": "B5_direct_300",
+  "meta": {
+   "desc": "direct, 300 clients (max_connections=100)",
+   "port": "5432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "300",
+   "duration": "20",
+   "pgoptions": "-c max_parallel_workers_per_gather=0",
+   "extra": "",
+   "scripts": "r_player"
+  },
+  "failed": 0,
+  "per_script": {
+   "r_player": {
+    "n": 0,
+    "tps": 0.0,
+    "p50": NaN,
+    "p95": NaN,
+    "p99": NaN,
+    "max": NaN
+   }
+  }
+ },
+ {
+  "case": "B6_bouncer_300",
+  "meta": {
+   "desc": "PgBouncer, 300 clients -> 8 server conns",
+   "port": "6432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "300",
+   "duration": "20",
+   "pgoptions": "",
+   "extra": "",
+   "scripts": "r_player"
+  },
+  "failed": 0,
+  "per_script": {
+   "r_player": {
+    "n": 667756,
+    "tps": 33387.8,
+    "p50": 8.647,
+    "p95": 11.254,
+    "p99": 13.858,
+    "max": 45.563
+   }
+  }
+ },
+ {
+  "case": "C_primary_reader",
+  "meta": {
+   "desc": "readers on primary (writers on primary)",
+   "port": "5432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "8",
+   "duration": "60",
+   "pgoptions": "-c max_parallel_workers_per_gather=0",
+   "extra": "",
+   "scripts": "r_top100,r_player,r_neighbors,r_history"
+  },
+  "failed": 0,
+  "per_script": {
+   "r_top100": {
+    "n": 37414,
+    "tps": 623.6,
+    "p50": 1.171,
+    "p95": 3.46,
+    "p99": 5.054,
+    "max": 17.99
+   },
+   "r_player": {
+    "n": 75193,
+    "tps": 1253.2,
+    "p50": 1.045,
+    "p95": 3.274,
+    "p99": 4.674,
+    "max": 279.505
+   },
+   "r_neighbors": {
+    "n": 37426,
+    "tps": 623.8,
+    "p50": 1.211,
+    "p95": 3.885,
+    "p99": 5.568,
+    "max": 138.957
+   },
+   "r_history": {
+    "n": 37370,
+    "tps": 622.8,
+    "p50": 6.518,
+    "p95": 13.063,
+    "p99": 19.446,
+    "max": 293.089
+   }
+  }
+ },
+ {
+  "case": "C_primary_writer",
+  "meta": {
+   "desc": "writers on primary (reads on primary)",
+   "port": "5432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "8",
+   "duration": "60",
+   "pgoptions": "-c max_parallel_workers_per_gather=0",
+   "extra": "",
+   "scripts": "w_match"
+  },
+  "failed": 0,
+  "per_script": {
+   "w_match": {
+    "n": 58272,
+    "tps": 971.2,
+    "p50": 7.788,
+    "p95": 12.077,
+    "p99": 18.234,
+    "max": 290.037
+   }
+  }
+ },
+ {
+  "case": "C_replica_reader",
+  "meta": {
+   "desc": "readers on replica (writers on primary)",
+   "port": "5433",
+   "db": "lb",
+   "schema": "after",
+   "clients": "8",
+   "duration": "60",
+   "pgoptions": "-c max_parallel_workers_per_gather=0",
+   "extra": "",
+   "scripts": "r_top100,r_player,r_neighbors,r_history"
+  },
+  "failed": 0,
+  "per_script": {
+   "r_top100": {
+    "n": 39100,
+    "tps": 651.7,
+    "p50": 1.004,
+    "p95": 3.109,
+    "p99": 4.896,
+    "max": 28.538
+   },
+   "r_player": {
+    "n": 78255,
+    "tps": 1304.2,
+    "p50": 0.838,
+    "p95": 2.925,
+    "p99": 5.047,
+    "max": 123.512
+   },
+   "r_neighbors": {
+    "n": 39205,
+    "tps": 653.4,
+    "p50": 1.058,
+    "p95": 3.484,
+    "p99": 5.804,
+    "max": 301.768
+   },
+   "r_history": {
+    "n": 39186,
+    "tps": 653.1,
+    "p50": 5.885,
+    "p95": 16.694,
+    "p99": 27.816,
+    "max": 433.685
+   }
+  }
+ },
+ {
+  "case": "C_replica_writer",
+  "meta": {
+   "desc": "writers on primary (reads on replica)",
+   "port": "5432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "8",
+   "duration": "60",
+   "pgoptions": "-c max_parallel_workers_per_gather=0",
+   "extra": "",
+   "scripts": "w_match"
+  },
+  "failed": 0,
+  "per_script": {
+   "w_match": {
+    "n": 148221,
+    "tps": 2470.3,
+    "p50": 2.502,
+    "p95": 6.951,
+    "p99": 12.23,
+    "max": 413.227
+   }
+  }
+ },
+ {
+  "case": "D0_write_after_single",
+  "meta": {
+   "desc": "write path, AFTER schema (first single run, discarded: see report)",
+   "port": "5432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "8",
+   "duration": "30",
+   "pgoptions": "-c max_parallel_workers_per_gather=0",
+   "extra": "",
+   "scripts": "w_match"
+  },
+  "failed": 0,
+  "per_script": {
+   "w_match": {
+    "n": 24258,
+    "tps": 808.6,
+    "p50": 3.79,
+    "p95": 23.91,
+    "p99": 190.802,
+    "max": 539.282
+   }
+  }
+ },
+ {
+  "case": "D0_write_before_single",
+  "meta": {
+   "desc": "write path, BEFORE schema (first single run, discarded: see report)",
+   "port": "5432",
+   "db": "lb",
+   "schema": "before",
+   "clients": "8",
+   "duration": "30",
+   "pgoptions": "",
+   "extra": "",
+   "scripts": "w_match"
+  },
+  "failed": 0,
+  "per_script": {
+   "w_match": {
+    "n": 78079,
+    "tps": 2602.6,
+    "p50": 2.537,
+    "p95": 5.414,
+    "p99": 13.536,
+    "max": 247.528
+   }
+  }
+ },
+ {
+  "case": "D1_write_after",
+  "meta": {
+   "desc": "write path, AFTER schema, run 1",
+   "port": "5432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "8",
+   "duration": "30",
+   "pgoptions": "",
+   "extra": "",
+   "scripts": "w_match"
+  },
+  "failed": 0,
+  "per_script": {
+   "w_match": {
+    "n": 37591,
+    "tps": 1253.0,
+    "p50": 3.257,
+    "p95": 16.296,
+    "p99": 52.715,
+    "max": 508.437
+   }
+  }
+ },
+ {
+  "case": "D1_write_before",
+  "meta": {
+   "desc": "write path, BEFORE schema, run 1",
+   "port": "5432",
+   "db": "lb",
+   "schema": "before",
+   "clients": "8",
+   "duration": "30",
+   "pgoptions": "",
+   "extra": "",
+   "scripts": "w_match"
+  },
+  "failed": 0,
+  "per_script": {
+   "w_match": {
+    "n": 69378,
+    "tps": 2312.6,
+    "p50": 2.372,
+    "p95": 4.081,
+    "p99": 20.241,
+    "max": 405.103
+   }
+  }
+ },
+ {
+  "case": "D2_write_after",
+  "meta": {
+   "desc": "write path, AFTER schema, run 2",
+   "port": "5432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "8",
+   "duration": "30",
+   "pgoptions": "",
+   "extra": "",
+   "scripts": "w_match"
+  },
+  "failed": 0,
+  "per_script": {
+   "w_match": {
+    "n": 33768,
+    "tps": 1125.6,
+    "p50": 3.217,
+    "p95": 22.266,
+    "p99": 99.133,
+    "max": 252.71
+   }
+  }
+ },
+ {
+  "case": "D2_write_before",
+  "meta": {
+   "desc": "write path, BEFORE schema, run 2",
+   "port": "5432",
+   "db": "lb",
+   "schema": "before",
+   "clients": "8",
+   "duration": "30",
+   "pgoptions": "",
+   "extra": "",
+   "scripts": "w_match"
+  },
+  "failed": 0,
+  "per_script": {
+   "w_match": {
+    "n": 58683,
+    "tps": 1956.1,
+    "p50": 2.474,
+    "p95": 5.481,
+    "p99": 37.495,
+    "max": 295.387
+   }
+  }
+ },
+ {
+  "case": "D3_write_after",
+  "meta": {
+   "desc": "write path, AFTER schema, run 3",
+   "port": "5432",
+   "db": "lb",
+   "schema": "after",
+   "clients": "8",
+   "duration": "30",
+   "pgoptions": "",
+   "extra": "",
+   "scripts": "w_match"
+  },
+  "failed": 0,
+  "per_script": {
+   "w_match": {
+    "n": 52265,
+    "tps": 1742.2,
+    "p50": 2.939,
+    "p95": 11.35,
+    "p99": 38.947,
+    "max": 171.746
+   }
+  }
+ },
+ {
+  "case": "D3_write_before",
+  "meta": {
+   "desc": "write path, BEFORE schema, run 3",
+   "port": "5432",
+   "db": "lb",
+   "schema": "before",
+   "clients": "8",
+   "duration": "30",
+   "pgoptions": "",
+   "extra": "",
+   "scripts": "w_match"
+  },
+  "failed": 0,
+  "per_script": {
+   "w_match": {
+    "n": 63569,
+    "tps": 2119.0,
+    "p50": 2.472,
+    "p95": 4.746,
+    "p99": 40.459,
+    "max": 251.255
+   }
+  }
+ }
+]

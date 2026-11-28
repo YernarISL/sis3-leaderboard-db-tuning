@@ -1,0 +1,13 @@
+results/bench/*/log*
+
+results/bench/*/sql/
+
+# Python
+__pycache__/
+*.pyc
+
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,13 @@
+pgbench (16.15 (Ubuntu 16.15-0ubuntu0.24.04.1))
+transaction type: ../results/bench/D1_write_before/sql/w_match.sql
+scaling factor: 1
+query mode: prepared
+number of clients: 8
+number of threads: 2
+maximum number of tries: 1
+duration: 30 s
+number of transactions actually processed: 78079
+number of failed transactions: 0 (0.000%)
+latency average = 3.076 ms
+initial connection time = 18.589 ms
+tps = 2600.471735 (without initial connection time)

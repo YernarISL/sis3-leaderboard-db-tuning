@@ -1,0 +1,347 @@
+SET
+Pager usage is off.
+################ Q1. Top-100 of a leaderboard
+                                                          QUERY PLAN                                                          
+------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=618.168..629.182 rows=100 loops=1)
+   Buffers: shared hit=48847, temp read=1476 written=3999
+   I/O Timings: temp read=2.069 write=32.810
+   ->  Nested Loop (actual time=618.167..629.173 rows=100 loops=1)
+         Buffers: shared hit=48847, temp read=1476 written=3999
+         I/O Timings: temp read=2.069 write=32.810
+         ->  Gather Merge (actual time=618.138..629.046 rows=100 loops=1)
+               Workers Planned: 2
+               Workers Launched: 2
+               Buffers: shared hit=48447, temp read=1476 written=3999
+               I/O Timings: temp read=2.069 write=32.810
+               ->  Sort (actual time=607.823..607.914 rows=931 loops=3)
+                     Sort Key: e.score DESC, e.player_id DESC
+                     Sort Method: external merge  Disk: 11080kB
+                     Buffers: shared hit=48447, temp read=1476 written=3999
+                     I/O Timings: temp read=2.069 write=32.810
+                     Worker 0:  Sort Method: external merge  Disk: 10528kB
+                     Worker 1:  Sort Method: external merge  Disk: 10264kB
+                     ->  Parallel Bitmap Heap Scan on leaderboard_entries e (actual time=74.884..263.265 rows=318695 loops=3)
+                           Recheck Cond: (leaderboard_id = 5)
+                           Heap Blocks: exact=15085
+                           Buffers: shared hit=48419
+                           ->  Bitmap Index Scan on leaderboard_entries_pkey (actual time=67.943..67.944 rows=956084 loops=1)
+                                 Index Cond: (leaderboard_id = 5)
+                                 Buffers: shared hit=4910
+         ->  Index Scan using players_pkey on players p (actual time=0.001..0.001 rows=1 loops=100)
+               Index Cond: (id = e.player_id)
+               Buffers: shared hit=400
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.213 ms
+ Execution Time: 630.353 ms
+(32 rows)
+
+################ Q1b. Deep page with OFFSET 100000
+                                                       QUERY PLAN                                                       
+------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=587.093..599.120 rows=100 loops=1)
+   Buffers: shared hit=48446, temp read=1259 written=2602
+   I/O Timings: temp read=1.996 write=15.410
+   ->  Gather Merge (actual time=559.162..595.996 rows=100100 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=48446, temp read=1259 written=2602
+         I/O Timings: temp read=1.996 write=15.410
+         ->  Sort (actual time=550.237..553.531 rows=34400 loops=3)
+               Sort Key: score DESC, player_id DESC
+               Sort Method: external merge  Disk: 6872kB
+               Buffers: shared hit=48446, temp read=1259 written=2602
+               I/O Timings: temp read=1.996 write=15.410
+               Worker 0:  Sort Method: external merge  Disk: 6832kB
+               Worker 1:  Sort Method: external merge  Disk: 7000kB
+               ->  Parallel Bitmap Heap Scan on leaderboard_entries e (actual time=68.483..240.346 rows=318695 loops=3)
+                     Recheck Cond: (leaderboard_id = 5)
+                     Heap Blocks: exact=14485
+                     Buffers: shared hit=48418
+                     ->  Bitmap Index Scan on leaderboard_entries_pkey (actual time=62.225..62.226 rows=956084 loops=1)
+                           Index Cond: (leaderboard_id = 5)
+                           Buffers: shared hit=4909
+ Planning Time: 0.091 ms
+ Execution Time: 600.121 ms
+(24 rows)
+
+################ Q1c. Same page with KEYSET (seek) pagination
+                                                       QUERY PLAN                                                       
+------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=331.906..333.321 rows=100 loops=1)
+   Buffers: shared hit=48446
+   ->  Gather Merge (actual time=331.904..333.312 rows=100 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=48446
+         ->  Sort (actual time=323.072..323.077 rows=77 loops=3)
+               Sort Key: score DESC, player_id DESC
+               Sort Method: top-N heapsort  Memory: 31kB
+               Buffers: shared hit=48446
+               Worker 0:  Sort Method: top-N heapsort  Memory: 31kB
+               Worker 1:  Sort Method: top-N heapsort  Memory: 31kB
+               ->  Parallel Bitmap Heap Scan on leaderboard_entries e (actual time=74.497..269.154 rows=285361 loops=3)
+                     Recheck Cond: (leaderboard_id = 5)
+                     Filter: (ROW(score, player_id) < ROW(1078, 330472))
+                     Rows Removed by Filter: 33333
+                     Heap Blocks: exact=14472
+                     Buffers: shared hit=48418
+                     ->  Bitmap Index Scan on leaderboard_entries_pkey (actual time=68.654..68.654 rows=956084 loops=1)
+                           Index Cond: (leaderboard_id = 5)
+                           Buffers: shared hit=4909
+ Planning Time: 0.357 ms
+ Execution Time: 333.372 ms
+(23 rows)
+
+################ Q2. One player: score and stats (primary key lookup)
+                                                     QUERY PLAN                                                     
+--------------------------------------------------------------------------------------------------------------------
+ Nested Loop (actual time=0.013..0.014 rows=1 loops=1)
+   Buffers: shared hit=8
+   ->  Index Scan using leaderboard_entries_pkey on leaderboard_entries e (actual time=0.009..0.009 rows=1 loops=1)
+         Index Cond: ((leaderboard_id = 5) AND (player_id = 123456))
+         Buffers: shared hit=4
+   ->  Index Scan using players_pkey on players p (actual time=0.003..0.003 rows=1 loops=1)
+         Index Cond: (id = 123456)
+         Buffers: shared hit=4
+ Planning Time: 0.068 ms
+ Execution Time: 0.026 ms
+(10 rows)
+
+################ Q3. Rank of one player = 1 + number of players above him
+ rank  
+-------
+ 45067
+(1 row)
+
+                                                       QUERY PLAN                                                       
+------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=218.440..222.385 rows=1 loops=1)
+   Buffers: shared hit=48423
+   InitPlan 1 (returns $0)
+     ->  Index Scan using leaderboard_entries_pkey on leaderboard_entries (actual time=0.020..0.021 rows=1 loops=1)
+           Index Cond: ((leaderboard_id = 5) AND (player_id = 123456))
+           Buffers: shared hit=4
+   ->  Gather (actual time=214.828..222.371 rows=3 loops=1)
+         Workers Planned: 2
+         Params Evaluated: $0
+         Workers Launched: 2
+         Buffers: shared hit=48423
+         ->  Partial Aggregate (actual time=211.370..211.371 rows=1 loops=3)
+               Buffers: shared hit=48419
+               ->  Parallel Bitmap Heap Scan on leaderboard_entries e (actual time=71.557..210.675 rows=15022 loops=3)
+                     Recheck Cond: (leaderboard_id = 5)
+                     Filter: (ROW(score, player_id) > ROW($0, 123456))
+                     Rows Removed by Filter: 303673
+                     Heap Blocks: exact=16634
+                     Buffers: shared hit=48419
+                     ->  Bitmap Index Scan on leaderboard_entries_pkey (actual time=63.238..63.239 rows=956084 loops=1)
+                           Index Cond: (leaderboard_id = 5)
+                           Buffers: shared hit=4910
+ Planning Time: 0.120 ms
+ Execution Time: 222.423 ms
+(24 rows)
+
+################ Q4a. Neighbours, naive form: my score comes from a JOINed subquery
+                                                          QUERY PLAN                                                          
+------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=270.316..270.320 rows=5 loops=1)
+   Buffers: shared hit=48422
+   ->  Sort (actual time=270.314..270.316 rows=5 loops=1)
+         Sort Key: e.score, e.player_id
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared hit=48422
+         ->  Nested Loop (actual time=60.452..266.722 rows=45066 loops=1)
+               Join Filter: (ROW(e.score, e.player_id) > ROW(leaderboard_entries.score, 123456))
+               Rows Removed by Join Filter: 911018
+               Buffers: shared hit=48422
+               ->  Index Scan using leaderboard_entries_pkey on leaderboard_entries (actual time=0.016..0.021 rows=1 loops=1)
+                     Index Cond: ((leaderboard_id = 5) AND (player_id = 123456))
+                     Buffers: shared hit=4
+               ->  Bitmap Heap Scan on leaderboard_entries e (actual time=60.426..213.685 rows=956084 loops=1)
+                     Recheck Cond: (leaderboard_id = 5)
+                     Heap Blocks: exact=43509
+                     Buffers: shared hit=48418
+                     ->  Bitmap Index Scan on leaderboard_entries_pkey (actual time=54.203..54.204 rows=956084 loops=1)
+                           Index Cond: (leaderboard_id = 5)
+                           Buffers: shared hit=4909
+ Planning Time: 0.144 ms
+ Execution Time: 270.351 ms
+(22 rows)
+
+################ Q4. Neighbours: 5 above + 5 below (my score = scalar subquery -> InitPlan parameter)
+                                                                   QUERY PLAN                                                                   
+------------------------------------------------------------------------------------------------------------------------------------------------
+ Append (actual time=242.009..577.079 rows=10 loops=1)
+   Buffers: shared hit=96902
+   ->  Limit (actual time=242.008..242.701 rows=5 loops=1)
+         Buffers: shared hit=48452
+         InitPlan 1 (returns $0)
+           ->  Index Scan using leaderboard_entries_pkey on leaderboard_entries (actual time=0.020..0.021 rows=1 loops=1)
+                 Index Cond: ((leaderboard_id = 5) AND (player_id = 123456))
+                 Buffers: shared hit=4
+         ->  Gather Merge (actual time=242.006..242.695 rows=5 loops=1)
+               Workers Planned: 2
+               Params Evaluated: $0
+               Workers Launched: 2
+               Buffers: shared hit=48452
+               ->  Sort (actual time=234.410..234.411 rows=4 loops=3)
+                     Sort Key: e.score, e.player_id
+                     Sort Method: top-N heapsort  Memory: 25kB
+                     Buffers: shared hit=48448
+                     Worker 0:  Sort Method: top-N heapsort  Memory: 25kB
+                     Worker 1:  Sort Method: top-N heapsort  Memory: 25kB
+                     ->  Parallel Bitmap Heap Scan on leaderboard_entries e (actual time=74.475..224.983 rows=15022 loops=3)
+                           Recheck Cond: (leaderboard_id = 5)
+                           Filter: (ROW(score, player_id) > ROW($0, 123456))
+                           Rows Removed by Filter: 303673
+                           Heap Blocks: exact=15186
+                           Buffers: shared hit=48418
+                           ->  Bitmap Index Scan on leaderboard_entries_pkey (actual time=68.619..68.619 rows=956084 loops=1)
+                                 Index Cond: (leaderboard_id = 5)
+                                 Buffers: shared hit=4909
+   ->  Limit (actual time=331.961..334.370 rows=5 loops=1)
+         Buffers: shared hit=48450
+         InitPlan 2 (returns $1)
+           ->  Index Scan using leaderboard_entries_pkey on leaderboard_entries leaderboard_entries_1 (actual time=0.027..0.028 rows=1 loops=1)
+                 Index Cond: ((leaderboard_id = 5) AND (player_id = 123456))
+                 Buffers: shared hit=4
+         ->  Gather Merge (actual time=331.959..334.365 rows=5 loops=1)
+               Workers Planned: 2
+               Params Evaluated: $1
+               Workers Launched: 2
+               Buffers: shared hit=48450
+               ->  Sort (actual time=323.023..323.024 rows=4 loops=3)
+                     Sort Key: e_1.score DESC, e_1.player_id DESC
+                     Sort Method: top-N heapsort  Memory: 25kB
+                     Buffers: shared hit=48446
+                     Worker 0:  Sort Method: top-N heapsort  Memory: 25kB
+                     Worker 1:  Sort Method: top-N heapsort  Memory: 25kB
+                     ->  Parallel Bitmap Heap Scan on leaderboard_entries e_1 (actual time=73.773..253.816 rows=303672 loops=3)
+                           Recheck Cond: (leaderboard_id = 5)
+                           Filter: (ROW(score, player_id) < ROW($1, 123456))
+                           Rows Removed by Filter: 15022
+                           Heap Blocks: exact=15116
+                           Buffers: shared hit=48418
+                           ->  Bitmap Index Scan on leaderboard_entries_pkey (actual time=67.511..67.511 rows=956084 loops=1)
+                                 Index Cond: (leaderboard_id = 5)
+                                 Buffers: shared hit=4909
+ Planning Time: 0.182 ms
+ Execution Time: 577.125 ms
+(56 rows)
+
+################ Q5. Match history of a player, newest 20 (no time filter)
+                                            QUERY PLAN                                             
+---------------------------------------------------------------------------------------------------
+ Limit (actual time=885.951..889.614 rows=20 loops=1)
+   Buffers: shared hit=422 read=186608
+   I/O Timings: shared read=639.914
+   ->  Gather Merge (actual time=885.949..889.609 rows=20 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=422 read=186608
+         I/O Timings: shared read=639.914
+         ->  Sort (actual time=879.258..879.260 rows=7 loops=3)
+               Sort Key: finished_at DESC
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=422 read=186608
+               I/O Timings: shared read=639.914
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Parallel Seq Scan on match_results (actual time=82.791..879.189 rows=8 loops=3)
+                     Filter: (player_id = 123456)
+                     Rows Removed by Filter: 6666659
+                     Buffers: shared hit=308 read=186608
+                     I/O Timings: shared read=639.914
+ Planning Time: 0.108 ms
+ Execution Time: 889.635 ms
+(22 rows)
+
+################ Q5b. Match history, last 30 days only (partition pruning)
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=553.089..553.091 rows=3 loops=1)
+   Buffers: shared read=128549
+   I/O Timings: shared read=299.406
+   ->  Sort (actual time=553.087..553.089 rows=3 loops=1)
+         Sort Key: finished_at DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared read=128549
+         I/O Timings: shared read=299.406
+         ->  Index Scan using match_results_pkey on match_results (actual time=109.826..553.071 rows=3 loops=1)
+               Index Cond: (player_id = 123456)
+               Filter: (finished_at >= '2026-10-29 00:00:00+05'::timestamp with time zone)
+               Rows Removed by Filter: 21
+               Buffers: shared read=128549
+               I/O Timings: shared read=299.406
+ Planning Time: 0.093 ms
+ Execution Time: 553.111 ms
+(16 rows)
+
+################ Q6. Daily stats for the whole leaderboard in one month (analytics)
+                                                                                   QUERY PLAN                                                                                   
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate (actual time=1597.618..1622.265 rows=7 loops=1)
+   Group Key: (date_trunc('day'::text, finished_at))
+   Buffers: shared hit=234 read=186796, temp read=2106 written=2118
+   I/O Timings: shared read=740.341, temp read=3.018 write=32.373
+   ->  Gather Merge (actual time=1589.772..1622.223 rows=21 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=234 read=186796, temp read=2106 written=2118
+         I/O Timings: shared read=740.341, temp read=3.018 write=32.373
+         ->  Partial GroupAggregate (actual time=1523.399..1572.224 rows=7 loops=3)
+               Group Key: (date_trunc('day'::text, finished_at))
+               Buffers: shared hit=234 read=186796, temp read=2106 written=2118
+               I/O Timings: shared read=740.341, temp read=3.018 write=32.373
+               ->  Sort (actual time=1510.546..1541.290 rows=259452 loops=3)
+                     Sort Key: (date_trunc('day'::text, finished_at))
+                     Sort Method: external merge  Disk: 5608kB
+                     Buffers: shared hit=234 read=186796, temp read=2106 written=2118
+                     I/O Timings: shared read=740.341, temp read=3.018 write=32.373
+                     Worker 0:  Sort Method: external merge  Disk: 5640kB
+                     Worker 1:  Sort Method: external merge  Disk: 5600kB
+                     ->  Parallel Seq Scan on match_results (actual time=2.394..1364.498 rows=259452 loops=3)
+                           Filter: ((finished_at >= '2026-11-01 00:00:00+05'::timestamp with time zone) AND (finished_at < '2026-11-08 00:00:00+05'::timestamp with time zone))
+                           Rows Removed by Filter: 6407215
+                           Buffers: shared hit=120 read=186796
+                           I/O Timings: shared read=740.341
+ Planning Time: 0.127 ms
+ Execution Time: 1622.849 ms
+(27 rows)
+
+################ Q7. End of season: top-1000 with rank() for rewards
+                                                          QUERY PLAN                                                          
+------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=638.949..650.954 rows=1000 loops=1)
+   Buffers: shared hit=48446 read=1, temp read=1259 written=2601
+   I/O Timings: shared read=0.010, temp read=14.409 write=26.357
+   ->  WindowAgg (actual time=638.947..650.885 rows=1000 loops=1)
+         Buffers: shared hit=48446 read=1, temp read=1259 written=2601
+         I/O Timings: shared read=0.010, temp read=14.409 write=26.357
+         ->  Gather Merge (actual time=638.936..650.604 rows=1000 loops=1)
+               Workers Planned: 2
+               Workers Launched: 2
+               Buffers: shared hit=48446 read=1, temp read=1259 written=2601
+               I/O Timings: shared read=0.010, temp read=14.409 write=26.357
+               ->  Sort (actual time=630.010..630.059 rows=443 loops=3)
+                     Sort Key: score DESC, player_id DESC
+                     Sort Method: external merge  Disk: 7040kB
+                     Buffers: shared hit=48446 read=1, temp read=1259 written=2601
+                     I/O Timings: shared read=0.010, temp read=14.409 write=26.357
+                     Worker 0:  Sort Method: external merge  Disk: 6832kB
+                     Worker 1:  Sort Method: external merge  Disk: 6832kB
+                     ->  Parallel Bitmap Heap Scan on leaderboard_entries (actual time=90.352..287.747 rows=318695 loops=3)
+                           Recheck Cond: (leaderboard_id = 5)
+                           Heap Blocks: exact=14750
+                           Buffers: shared hit=48418 read=1
+                           I/O Timings: shared read=0.010
+                           ->  Bitmap Index Scan on leaderboard_entries_pkey (actual time=80.103..80.104 rows=956084 loops=1)
+                                 Index Cond: (leaderboard_id = 5)
+                                 Buffers: shared hit=4909 read=1
+                                 I/O Timings: shared read=0.010
+ Planning Time: 0.100 ms
+ Execution Time: 651.687 ms
+(29 rows)
+

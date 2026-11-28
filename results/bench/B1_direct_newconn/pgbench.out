@@ -1,0 +1,13 @@
+pgbench (16.15 (Ubuntu 16.15-0ubuntu0.24.04.1))
+transaction type: ../results/bench/B1_direct_newconn/sql/r_player.sql
+scaling factor: 1
+query mode: prepared
+number of clients: 32
+number of threads: 2
+maximum number of tries: 1
+duration: 30 s
+number of transactions actually processed: 7231
+number of failed transactions: 0 (0.000%)
+latency average = 132.867 ms
+average connection time = 6.331 ms
+tps = 240.842000 (including reconnection times)

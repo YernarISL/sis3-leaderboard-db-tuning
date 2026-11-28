@@ -1,0 +1,169 @@
+Pager usage is off.
+SET
+Timing is on.
+--- build the same index on the unpartitioned 20M-row table
+CREATE INDEX
+Time: 15903.040 ms (00:15.903)
+--- and a BRIN index on finished_at (tiny index for time-correlated data)
+CREATE INDEX
+Time: 2552.096 ms (00:02.552)
+Timing is off.
+VACUUM
+--- index sizes: one big index vs 8 small ones
+          variant          | player_time_idx 
+---------------------------+-----------------
+ before (1 table)          | 602 MB
+ after (sum of partitions) | 602 MB
+(2 rows)
+
+################ Q5 unpartitioned + index
+                                              QUERY PLAN                                               
+-------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.006..0.015 rows=20 loops=1)
+   Buffers: shared hit=24
+   ->  Index Scan using tmp_mr_player_time on match_results (actual time=0.006..0.013 rows=20 loops=1)
+         Index Cond: (player_id = 123456)
+         Buffers: shared hit=24
+ Planning Time: 0.034 ms
+ Execution Time: 0.022 ms
+(7 rows)
+
+################ Q5 partitioned + index
+                                                                           QUERY PLAN                                                                            
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.048..0.070 rows=20 loops=1)
+   Buffers: shared hit=44
+   ->  Merge Append (actual time=0.048..0.068 rows=20 loops=1)
+         Sort Key: match_results.finished_at DESC
+         Buffers: shared hit=44
+         ->  Index Scan using match_results_2026_06_player_id_finished_at_idx on match_results_2026_06 match_results_1 (actual time=0.009..0.011 rows=2 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=5
+         ->  Index Scan using match_results_2026_07_player_id_finished_at_idx on match_results_2026_07 match_results_2 (actual time=0.006..0.010 rows=5 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=8
+         ->  Index Scan using match_results_2026_08_player_id_finished_at_idx on match_results_2026_08 match_results_3 (actual time=0.007..0.009 rows=2 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=5
+         ->  Index Scan using match_results_2026_09_player_id_finished_at_idx on match_results_2026_09 match_results_4 (actual time=0.007..0.012 rows=5 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=8
+         ->  Index Scan using match_results_2026_10_player_id_finished_at_idx on match_results_2026_10 match_results_5 (actual time=0.008..0.010 rows=3 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=6
+         ->  Index Scan using match_results_2026_11_player_id_finished_at_idx on match_results_2026_11 match_results_6 (actual time=0.007..0.011 rows=3 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=6
+         ->  Index Scan using match_results_2026_12_player_id_finished_at_idx on match_results_2026_12 match_results_7 (actual time=0.001..0.001 rows=0 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=2
+         ->  Index Scan using match_results_2027_01_player_id_finished_at_idx on match_results_2027_01 match_results_8 (actual time=0.001..0.001 rows=0 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=2
+         ->  Index Scan using match_results_default_player_id_finished_at_idx on match_results_default match_results_9 (actual time=0.001..0.001 rows=0 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=457
+ Planning Time: 0.575 ms
+ Execution Time: 0.088 ms
+(36 rows)
+
+################ Q6 unpartitioned + BRIN
+                                                                                   QUERY PLAN                                                                                   
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate (actual time=1576.477..1608.272 rows=7 loops=1)
+   Group Key: (date_trunc('day'::text, finished_at))
+   Buffers: shared hit=490 read=186540, temp read=2107 written=2119
+   I/O Timings: shared read=825.477, temp read=3.675 write=16.187
+   ->  Gather Merge (actual time=1566.650..1608.220 rows=21 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=490 read=186540, temp read=2107 written=2119
+         I/O Timings: shared read=825.477, temp read=3.675 write=16.187
+         ->  Partial GroupAggregate (actual time=1492.991..1548.725 rows=7 loops=3)
+               Group Key: (date_trunc('day'::text, finished_at))
+               Buffers: shared hit=490 read=186540, temp read=2107 written=2119
+               I/O Timings: shared read=825.477, temp read=3.675 write=16.187
+               ->  Sort (actual time=1477.097..1514.139 rows=259452 loops=3)
+                     Sort Key: (date_trunc('day'::text, finished_at))
+                     Sort Method: external merge  Disk: 5744kB
+                     Buffers: shared hit=490 read=186540, temp read=2107 written=2119
+                     I/O Timings: shared read=825.477, temp read=3.675 write=16.187
+                     Worker 0:  Sort Method: external merge  Disk: 5568kB
+                     Worker 1:  Sort Method: external merge  Disk: 5544kB
+                     ->  Parallel Seq Scan on match_results (actual time=0.029..1373.204 rows=259452 loops=3)
+                           Filter: ((finished_at >= '2026-11-01 00:00:00+05'::timestamp with time zone) AND (finished_at < '2026-11-08 00:00:00+05'::timestamp with time zone))
+                           Rows Removed by Filter: 6407215
+                           Buffers: shared hit=376 read=186540
+                           I/O Timings: shared read=825.477
+ Planning:
+   Buffers: shared hit=22
+ Planning Time: 0.091 ms
+ Execution Time: 1609.216 ms
+(29 rows)
+
+################ Q6 partitioned (pruning)
+                                                                                   QUERY PLAN                                                                                   
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate (actual time=422.944..425.716 rows=7 loops=1)
+   Group Key: (date_trunc('day'::text, match_results.finished_at))
+   Buffers: shared hit=28075
+   ->  Gather Merge (actual time=422.930..425.698 rows=21 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=28075
+         ->  Sort (actual time=412.397..412.398 rows=7 loops=3)
+               Sort Key: (date_trunc('day'::text, match_results.finished_at))
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=28075
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate (actual time=412.177..412.371 rows=7 loops=3)
+                     Group Key: date_trunc('day'::text, match_results.finished_at)
+                     Batches: 1  Memory Usage: 1561kB
+                     Buffers: shared hit=28059
+                     Worker 0:  Batches: 1  Memory Usage: 1561kB
+                     Worker 1:  Batches: 1  Memory Usage: 1561kB
+                     ->  Parallel Seq Scan on match_results_2026_11 match_results (actual time=2.706..311.609 rows=259452 loops=3)
+                           Filter: ((finished_at >= '2026-11-01 00:00:00+05'::timestamp with time zone) AND (finished_at < '2026-11-08 00:00:00+05'::timestamp with time zone))
+                           Rows Removed by Filter: 741291
+                           Buffers: shared hit=28059
+ Planning:
+   Buffers: shared hit=23
+ Planning Time: 0.303 ms
+ Execution Time: 425.938 ms
+(27 rows)
+
+################ Retention: remove June 2026 (3.3M rows). Run in a transaction and ROLLBACK.
+Timing is on.
+BEGIN
+Time: 0.082 ms
+DELETE 3333608
+Time: 10164.227 ms (00:10.164)
+ROLLBACK
+Time: 0.211 ms
+Timing is off.
+ wal_written_by_delete 
+-----------------------
+ 1637 MB
+(1 row)
+
+Timing is on.
+BEGIN
+Time: 0.064 ms
+ALTER TABLE
+Time: 16.634 ms
+DROP TABLE
+Time: 4.089 ms
+ROLLBACK
+Time: 0.218 ms
+Timing is off.
+ wal_written_by_drop_partition 
+-------------------------------
+ 96 kB
+(1 row)
+
+--- cleanup: "before" must stay untuned for the benchmarks
+DROP INDEX
+DROP INDEX

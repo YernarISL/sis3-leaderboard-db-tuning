@@ -1,0 +1,9 @@
+desc=PgBouncer, persistent client conns
+port=6432
+db=lb
+schema=after
+clients=32
+duration=30
+pgoptions=
+extra=
+scripts=r_player

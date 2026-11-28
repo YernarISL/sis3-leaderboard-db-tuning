@@ -1,0 +1,257 @@
+SET
+Pager usage is off.
+################ Q1. Top-100 of a leaderboard
+                                                       QUERY PLAN                                                       
+------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.008..0.145 rows=100 loops=1)
+   Buffers: shared hit=504
+   ->  Nested Loop (actual time=0.007..0.138 rows=100 loops=1)
+         Buffers: shared hit=504
+         ->  Index Scan using entries_lb_score_idx on leaderboard_entries e (actual time=0.005..0.048 rows=100 loops=1)
+               Index Cond: (leaderboard_id = 5)
+               Buffers: shared hit=104
+         ->  Index Scan using players_pkey on players p (actual time=0.001..0.001 rows=1 loops=100)
+               Index Cond: (id = e.player_id)
+               Buffers: shared hit=400
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.128 ms
+ Execution Time: 0.159 ms
+(14 rows)
+
+################ Q1b. Deep page with OFFSET 100000
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=16.026..16.047 rows=100 loops=1)
+   Buffers: shared hit=37462
+   ->  Index Only Scan using entries_lb_score_idx on leaderboard_entries e (actual time=0.013..12.579 rows=100100 loops=1)
+         Index Cond: (leaderboard_id = 5)
+         Heap Fetches: 0
+         Buffers: shared hit=37462
+ Planning Time: 0.059 ms
+ Execution Time: 16.069 ms
+(8 rows)
+
+################ Q1c. Same page with KEYSET (seek) pagination
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.005..0.027 rows=100 loops=1)
+   Buffers: shared hit=39
+   ->  Index Only Scan using entries_lb_score_idx on leaderboard_entries e (actual time=0.004..0.020 rows=100 loops=1)
+         Index Cond: ((leaderboard_id = 5) AND (ROW(score, player_id) < ROW(1078, 330472)))
+         Heap Fetches: 0
+         Buffers: shared hit=39
+ Planning Time: 0.035 ms
+ Execution Time: 0.037 ms
+(8 rows)
+
+################ Q2. One player: score and stats (primary key lookup)
+                                                     QUERY PLAN                                                     
+--------------------------------------------------------------------------------------------------------------------
+ Nested Loop (actual time=0.007..0.007 rows=1 loops=1)
+   Buffers: shared hit=8
+   ->  Index Scan using leaderboard_entries_pkey on leaderboard_entries e (actual time=0.003..0.003 rows=1 loops=1)
+         Index Cond: ((leaderboard_id = 5) AND (player_id = 123456))
+         Buffers: shared hit=4
+   ->  Index Scan using players_pkey on players p (actual time=0.002..0.003 rows=1 loops=1)
+         Index Cond: (id = 123456)
+         Buffers: shared hit=4
+ Planning Time: 0.050 ms
+ Execution Time: 0.013 ms
+(10 rows)
+
+################ Q3. Rank of one player = 1 + number of players above him
+ rank  
+-------
+ 45067
+(1 row)
+
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=12.602..13.200 rows=1 loops=1)
+   Buffers: shared hit=16827
+   InitPlan 1 (returns $0)
+     ->  Index Scan using leaderboard_entries_pkey on leaderboard_entries (actual time=0.016..0.017 rows=1 loops=1)
+           Index Cond: ((leaderboard_id = 5) AND (player_id = 123456))
+           Buffers: shared hit=4
+   ->  Gather (actual time=11.435..13.194 rows=3 loops=1)
+         Workers Planned: 2
+         Params Evaluated: $0
+         Workers Launched: 2
+         Buffers: shared hit=16827
+         ->  Partial Aggregate (actual time=6.297..6.298 rows=1 loops=3)
+               Buffers: shared hit=16823
+               ->  Parallel Index Only Scan using entries_lb_score_idx on leaderboard_entries e (actual time=0.019..2.958 rows=15022 loops=3)
+                     Index Cond: ((leaderboard_id = 5) AND (ROW(score, player_id) > ROW($0, 123456)))
+                     Heap Fetches: 0
+                     Buffers: shared hit=16823
+ Planning Time: 0.078 ms
+ Execution Time: 13.223 ms
+(19 rows)
+
+################ Q4a. Neighbours, naive form: my score comes from a JOINed subquery
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=263.755..263.758 rows=5 loops=1)
+   Buffers: shared hit=344331
+   ->  Nested Loop (actual time=263.753..263.756 rows=5 loops=1)
+         Join Filter: (ROW(e.score, e.player_id) > ROW(leaderboard_entries.score, 123456))
+         Rows Removed by Join Filter: 911018
+         Buffers: shared hit=344331
+         ->  Index Only Scan Backward using entries_lb_score_idx on leaderboard_entries e (actual time=0.015..92.805 rows=911023 loops=1)
+               Index Cond: (leaderboard_id = 5)
+               Heap Fetches: 0
+               Buffers: shared hit=344327
+         ->  Materialize (actual time=0.000..0.000 rows=1 loops=911023)
+               Buffers: shared hit=4
+               ->  Index Scan using leaderboard_entries_pkey on leaderboard_entries (actual time=0.009..0.009 rows=1 loops=1)
+                     Index Cond: ((leaderboard_id = 5) AND (player_id = 123456))
+                     Buffers: shared hit=4
+ Planning Time: 0.119 ms
+ Execution Time: 263.787 ms
+(17 rows)
+
+################ Q4. Neighbours: 5 above + 5 below (my score = scalar subquery -> InitPlan parameter)
+                                                                   QUERY PLAN                                                                   
+------------------------------------------------------------------------------------------------------------------------------------------------
+ Append (actual time=0.019..0.032 rows=10 loops=1)
+   Buffers: shared hit=20
+   ->  Limit (actual time=0.019..0.020 rows=5 loops=1)
+         Buffers: shared hit=12
+         InitPlan 1 (returns $0)
+           ->  Index Scan using leaderboard_entries_pkey on leaderboard_entries (actual time=0.006..0.006 rows=1 loops=1)
+                 Index Cond: ((leaderboard_id = 5) AND (player_id = 123456))
+                 Buffers: shared hit=4
+         ->  Index Only Scan Backward using entries_lb_score_idx on leaderboard_entries e (actual time=0.018..0.019 rows=5 loops=1)
+               Index Cond: ((leaderboard_id = 5) AND (ROW(score, player_id) > ROW($0, 123456)))
+               Heap Fetches: 0
+               Buffers: shared hit=12
+   ->  Limit (actual time=0.011..0.011 rows=5 loops=1)
+         Buffers: shared hit=8
+         InitPlan 2 (returns $1)
+           ->  Index Scan using leaderboard_entries_pkey on leaderboard_entries leaderboard_entries_1 (actual time=0.003..0.003 rows=1 loops=1)
+                 Index Cond: ((leaderboard_id = 5) AND (player_id = 123456))
+                 Buffers: shared hit=4
+         ->  Index Only Scan using entries_lb_score_idx on leaderboard_entries e_1 (actual time=0.011..0.011 rows=5 loops=1)
+               Index Cond: ((leaderboard_id = 5) AND (ROW(score, player_id) < ROW($1, 123456)))
+               Heap Fetches: 0
+               Buffers: shared hit=8
+ Planning Time: 0.083 ms
+ Execution Time: 0.047 ms
+(24 rows)
+
+################ Q5. Match history of a player, newest 20 (no time filter)
+                                                                           QUERY PLAN                                                                            
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.039..0.052 rows=20 loops=1)
+   Buffers: shared hit=44
+   ->  Merge Append (actual time=0.039..0.049 rows=20 loops=1)
+         Sort Key: match_results.finished_at DESC
+         Buffers: shared hit=44
+         ->  Index Scan using match_results_2026_06_player_id_finished_at_idx on match_results_2026_06 match_results_1 (actual time=0.010..0.011 rows=2 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=5
+         ->  Index Scan using match_results_2026_07_player_id_finished_at_idx on match_results_2026_07 match_results_2 (actual time=0.008..0.010 rows=5 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=8
+         ->  Index Scan using match_results_2026_08_player_id_finished_at_idx on match_results_2026_08 match_results_3 (actual time=0.004..0.005 rows=2 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=5
+         ->  Index Scan using match_results_2026_09_player_id_finished_at_idx on match_results_2026_09 match_results_4 (actual time=0.005..0.007 rows=5 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=8
+         ->  Index Scan using match_results_2026_10_player_id_finished_at_idx on match_results_2026_10 match_results_5 (actual time=0.004..0.005 rows=3 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=6
+         ->  Index Scan using match_results_2026_11_player_id_finished_at_idx on match_results_2026_11 match_results_6 (actual time=0.003..0.004 rows=3 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=6
+         ->  Index Scan using match_results_2026_12_player_id_finished_at_idx on match_results_2026_12 match_results_7 (actual time=0.002..0.002 rows=0 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=2
+         ->  Index Scan using match_results_2027_01_player_id_finished_at_idx on match_results_2027_01 match_results_8 (actual time=0.001..0.001 rows=0 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=2
+         ->  Index Scan using match_results_default_player_id_finished_at_idx on match_results_default match_results_9 (actual time=0.001..0.001 rows=0 loops=1)
+               Index Cond: (player_id = 123456)
+               Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.192 ms
+ Execution Time: 0.081 ms
+(36 rows)
+
+################ Q5b. Match history, last 30 days only (partition pruning)
+                                                                              QUERY PLAN                                                                               
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.013..0.014 rows=3 loops=1)
+   Buffers: shared hit=9
+   ->  Sort (actual time=0.013..0.013 rows=3 loops=1)
+         Sort Key: match_results.finished_at DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=9
+         ->  Append (actual time=0.008..0.011 rows=3 loops=1)
+               Buffers: shared hit=9
+               ->  Index Scan using match_results_2026_10_player_id_finished_at_idx on match_results_2026_10 match_results_1 (actual time=0.003..0.003 rows=0 loops=1)
+                     Index Cond: ((player_id = 123456) AND (finished_at >= '2026-10-29 00:00:00+05'::timestamp with time zone))
+                     Buffers: shared hit=3
+               ->  Index Scan using match_results_2026_11_player_id_finished_at_idx on match_results_2026_11 match_results_2 (actual time=0.005..0.006 rows=3 loops=1)
+                     Index Cond: ((player_id = 123456) AND (finished_at >= '2026-10-29 00:00:00+05'::timestamp with time zone))
+                     Buffers: shared hit=6
+               ->  Seq Scan on match_results_2026_12 match_results_3 (actual time=0.001..0.001 rows=0 loops=1)
+                     Filter: ((finished_at >= '2026-10-29 00:00:00+05'::timestamp with time zone) AND (player_id = 123456))
+               ->  Seq Scan on match_results_2027_01 match_results_4 (actual time=0.000..0.000 rows=0 loops=1)
+                     Filter: ((finished_at >= '2026-10-29 00:00:00+05'::timestamp with time zone) AND (player_id = 123456))
+               ->  Seq Scan on match_results_default match_results_5 (actual time=0.000..0.000 rows=0 loops=1)
+                     Filter: ((finished_at >= '2026-10-29 00:00:00+05'::timestamp with time zone) AND (player_id = 123456))
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.074 ms
+ Execution Time: 0.045 ms
+(24 rows)
+
+################ Q6. Daily stats for the whole leaderboard in one month (analytics)
+                                                                                   QUERY PLAN                                                                                   
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate (actual time=349.106..352.777 rows=7 loops=1)
+   Group Key: (date_trunc('day'::text, match_results.finished_at))
+   Buffers: shared hit=28075
+   ->  Gather Merge (actual time=349.089..352.756 rows=21 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=28075
+         ->  Sort (actual time=340.951..340.953 rows=7 loops=3)
+               Sort Key: (date_trunc('day'::text, match_results.finished_at))
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=28075
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate (actual time=340.746..340.931 rows=7 loops=3)
+                     Group Key: date_trunc('day'::text, match_results.finished_at)
+                     Batches: 1  Memory Usage: 1561kB
+                     Buffers: shared hit=28059
+                     Worker 0:  Batches: 1  Memory Usage: 1561kB
+                     Worker 1:  Batches: 1  Memory Usage: 1561kB
+                     ->  Parallel Seq Scan on match_results_2026_11 match_results (actual time=0.015..260.450 rows=259452 loops=3)
+                           Filter: ((finished_at >= '2026-11-01 00:00:00+05'::timestamp with time zone) AND (finished_at < '2026-11-08 00:00:00+05'::timestamp with time zone))
+                           Rows Removed by Filter: 741291
+                           Buffers: shared hit=28059
+ Planning Time: 0.151 ms
+ Execution Time: 353.016 ms
+(25 rows)
+
+################ Q7. End of season: top-1000 with rank() for rewards
+                                                         QUERY PLAN                                                         
+----------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.008..0.427 rows=1000 loops=1)
+   Buffers: shared hit=322
+   ->  WindowAgg (actual time=0.008..0.365 rows=1000 loops=1)
+         Buffers: shared hit=322
+         ->  Index Only Scan using entries_lb_score_idx on leaderboard_entries (actual time=0.006..0.125 rows=1000 loops=1)
+               Index Cond: (leaderboard_id = 5)
+               Heap Fetches: 0
+               Buffers: shared hit=322
+ Planning Time: 0.045 ms
+ Execution Time: 0.487 ms
+(10 rows)
+

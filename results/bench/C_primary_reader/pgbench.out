@@ -1,0 +1,37 @@
+pgbench (16.15 (Ubuntu 16.15-0ubuntu0.24.04.1))
+transaction type: multiple scripts
+scaling factor: 1
+query mode: prepared
+number of clients: 8
+number of threads: 2
+maximum number of tries: 1
+duration: 60 s
+number of transactions actually processed: 187403
+number of failed transactions: 0 (0.000%)
+latency average = 2.561 ms
+initial connection time = 32.548 ms
+tps = 3123.870761 (without initial connection time)
+SQL script 1: ../results/bench/C_primary_reader/sql/r_top100.sql
+ - weight: 20 (targets 20.0% of total)
+ - 37414 transactions (20.0% of total, tps = 623.663979)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 1.476 ms
+ - latency stddev = 1.058 ms
+SQL script 2: ../results/bench/C_primary_reader/sql/r_player.sql
+ - weight: 40 (targets 40.0% of total)
+ - 75193 transactions (40.1% of total, tps = 1253.412241)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 1.341 ms
+ - latency stddev = 1.501 ms
+SQL script 3: ../results/bench/C_primary_reader/sql/r_neighbors.sql
+ - weight: 20 (targets 20.0% of total)
+ - 37426 transactions (20.0% of total, tps = 623.864010)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 1.574 ms
+ - latency stddev = 1.467 ms
+SQL script 4: ../results/bench/C_primary_reader/sql/r_history.sql
+ - weight: 20 (targets 20.0% of total)
+ - 37370 transactions (19.9% of total, tps = 622.930531)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 7.060 ms
+ - latency stddev = 5.899 ms

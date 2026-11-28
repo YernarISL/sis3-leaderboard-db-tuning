@@ -1,0 +1,9 @@
+desc=direct, persistent connections
+port=5432
+db=lb
+schema=after
+clients=32
+duration=30
+pgoptions=-c max_parallel_workers_per_gather=0
+extra=
+scripts=r_player
